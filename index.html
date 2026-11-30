@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f2eadb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>断墨一闪 · INKBLADE</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="xuan">
+  <div id="app">
+    <!-- Main Interactive Canvas -->
+    <canvas id="gameCanvas" aria-label="断墨一闪 游戏画布"></canvas>
+
+    <!-- Subtle Paper Vignette & Frame -->
+    <div class="ink-vignette" aria-hidden="true"></div>
+    <div class="bullet-time-border" id="btBorder" aria-hidden="true"></div>
+
+    <!-- Top HUD (Visible during Gameplay) -->
+    <header class="hud-top hidden" id="hudTop">
+      <div class="hud-left">
+        <div class="seal-wave" id="waveBadge">
+          <span class="seal-label">卷</span>
+          <span class="seal-num" id="waveNum">壹</span>
+        </div>
+        <div class="stat-stack">
+          <div class="score-row">
+            <span class="stat-caption">斩意</span>
+            <span class="score-value" id="scoreValue">0</span>
+          </div>
+          <div class="hp-bar" id="hpBar" aria-label="气血"></div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="boss-bar hidden" id="bossBar">
+          <div class="boss-name" id="bossName">玄墨巨蛟</div>
+          <div class="boss-track">
+            <div class="boss-fill" id="bossFill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button class="icon-btn" id="btnThemeHud" title="切换画卷主题 (宣纸 / 玄夜)" aria-label="切换主题">
+          <span class="btn-glyph">墨</span>
+        </button>
+        <button class="icon-btn" id="btnAudioHud" title="开关音效" aria-label="开关音效">
+          <span class="btn-glyph" id="audioGlyph">音</span>
+        </button>
+        <button class="icon-btn" id="btnPause" title="暂停 (Esc)" aria-label="暂停">
+          <span class="btn-glyph">停</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Floating Combo Calligraphy Banner -->
+    <div class="combo-display hidden" id="comboDisplay" aria-live="polite">
+      <div class="combo-rank" id="comboRank">一闪</div>
+      <div class="combo-count"><span id="comboNum">0</span><small>连斩</small></div>
+    </div>
+
+    <!-- Bottom HUD: Stamina Orbs & Ultimate Seal -->
+    <footer class="hud-bottom hidden" id="hudBottom">
+      <div class="stamina-wrap" aria-label="墨气">
+        <div class="stamina-dots" id="staminaDots"></div>
+        <span class="stamina-label" id="controlHint">按住凝息 · 松手一闪</span>
+      </div>
+
+      <button class="ult-seal" id="btnUlt" disabled aria-label="墨龙破奥义">
+        <svg class="ult-ring" viewBox="0 0 88 88">
+          <circle class="ult-ring-bg" cx="44" cy="44" r="38" />
+          <circle class="ult-ring-fill" id="ultRingFill" cx="44" cy="44" r="38" />
+        </svg>
+        <span class="ult-inner">
+          <span class="ult-kanji">龙</span>
+          <span class="ult-sub" id="ultSub">0%</span>
+        </span>
+      </button>
+    </footer>
+
+    <!-- Title / Start Overlay -->
+    <section class="overlay overlay-title" id="titleOverlay">
+      <div class="title-card">
+        <div class="title-top-row">
+          <span class="red-stamp">墨魂录</span>
+          <span class="subtitle-en">INKBLADE · SUMI-E ACTION</span>
+        </div>
+
+        <h1 class="game-title">
+          <span class="title-char">断</span>
+          <span class="title-char">墨</span>
+          <span class="title-char accent">一</span>
+          <span class="title-char accent">闪</span>
+        </h1>
+
+        <p class="game-tagline">
+          按住凝息入慢镜，松手居合破万象。<br />
+          每一道剑气，皆是落于宣纸上的绝世水墨。
+        </p>
+
+        <div class="how-to-strip">
+          <div class="how-item">
+            <span class="how-icon">✦</span>
+            <div>
+              <strong>凝息居合</strong>
+              <small>按住瞄准减速，松手瞬斩穿敌</small>
+            </div>
+          </div>
+          <div class="how-item">
+            <span class="how-icon">◈</span>
+            <div>
+              <strong>连斩续墨</strong>
+              <small>斩敌或弹反朱弹立刻回满墨气</small>
+            </div>
+          </div>
+          <div class="how-item">
+            <span class="how-icon">印</span>
+            <div>
+              <strong>藏墨画卷</strong>
+              <small>战后一键珍藏专属水墨剑迹图</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-actions">
+          <button class="btn-primary" id="btnStart">
+            <span class="btn-seal">启</span>
+            <span>拔剑入卷</span>
+          </button>
+          <div class="title-secondary-row">
+            <button class="btn-ghost" id="btnThemeTitle">画卷：<span id="themeLabelTitle">宣纸朱砂</span></button>
+            <button class="btn-ghost" id="btnAimMode">操控：<span id="aimModeLabel">指点直斩</span></button>
+            <button class="btn-ghost" id="btnAudioTitle">雅乐：<span id="audioLabelTitle">开启</span></button>
+          </div>
+        </div>
+
+        <div class="best-record" id="bestRecord">最高斩意：0 · 最高卷数：壹</div>
+      </div>
+    </section>
+
+    <!-- Roguelite Scroll Blessing Selection Overlay -->
+    <section class="overlay hidden" id="blessingOverlay">
+      <div class="scroll-modal">
+        <div class="modal-header">
+          <span class="red-stamp">心法</span>
+          <h2>择一秘卷 · 破境飞升</h2>
+          <p class="modal-sub" id="blessingSub">斩破劫波，择一道真意铭入墨锋</p>
+        </div>
+        <div class="blessing-grid" id="blessingGrid"></div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section class="overlay hidden" id="pauseOverlay">
+      <div class="scroll-modal compact-modal">
+        <div class="modal-header">
+          <span class="red-stamp">暂歇</span>
+          <h2>收剑养神</h2>
+        </div>
+        <div class="pause-stats" id="pauseBlessings"></div>
+        <div class="modal-actions">
+          <button class="btn-primary" id="btnResume">继续斩墨</button>
+          <div class="modal-row">
+            <button class="btn-ghost" id="btnAimPause">操控：<span id="aimModePause">指点直斩</span></button>
+            <button class="btn-ghost" id="btnExportPause">藏当前画卷</button>
+          </div>
+          <button class="btn-ghost danger" id="btnRestartPause">重开一卷</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over / Scroll Gallery Overlay -->
+    <section class="overlay hidden" id="gameoverOverlay">
+      <div class="scroll-modal gameover-modal">
+        <div class="modal-header">
+          <span class="red-stamp" id="goSeal">终卷</span>
+          <h2 id="goTitle">墨尽剑收</h2>
+          <p class="modal-sub" id="goSubtitle">此战剑意已凝成水墨长卷</p>
+        </div>
+
+        <div class="scroll-preview-frame">
+          <img id="scrollPreviewImg" alt="本局战斗水墨画卷预览" />
+          <span class="preview-caption">本局战墨真迹 · 可下载留念</span>
+        </div>
+
+        <div class="go-metrics">
+          <div class="metric-box">
+            <span class="metric-label">斩意总分</span>
+            <strong class="metric-val" id="goScore">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">止步卷数</span>
+            <strong class="metric-val" id="goWave">壹</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">最高连斩</span>
+            <strong class="metric-val" id="goCombo">0</strong>
+          </div>
+          <div class="metric-box">
+            <span class="metric-label">斩敌 / 弹反</span>
+            <strong class="metric-val" id="goKills">0 / 0</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn-primary" id="btnRestart">
+            <span class="btn-seal">再</span>
+            <span>再入画卷</span>
+          </button>
+          <div class="modal-row">
+            <button class="btn-gold" id="btnSaveScroll">下载水墨画卷 PNG</button>
+            <button class="btn-ghost" id="btnBackTitle">返回封面</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div class="toast hidden" id="toast" role="status"></div>
+  </div>
+
+  <!-- Zero-CORS Modular Scripts (works via file:// and HTTP) -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/paper.js"></script>
+  <script defer src="js/particles.js"></script>
+  <script defer src="js/entities.js"></script>
+  <script defer src="js/game.js"></script>
+  <script defer src="js/ui.js"></script>
+</body>
+</html>
